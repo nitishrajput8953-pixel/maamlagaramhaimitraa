@@ -1,4 +1,4 @@
-﻿package main
+package main
 
 // Shopify CC Checker - Single-file Go implementation with Railway PORT support and cross-platform rlimit hook.
 
@@ -3496,6 +3496,22 @@ func resolveListenAddr() string {
 		return port
 	}
 	return "0.0.0.0:" + port
+}
+
+func raiseNofileLimit() {
+	var rLim syscall.Rlimit
+	if err := syscall.Getrlimit(syscall.RLIMIT_NOFILE, &rLim); err != nil {
+		log.Printf("[RLIMIT] Getrlimit failed: %v", err)
+		return
+	}
+	if rLim.Cur < rLim.Max {
+		rLim.Cur = rLim.Max
+		if err := syscall.Setrlimit(syscall.RLIMIT_NOFILE, &rLim); err != nil {
+			log.Printf("[RLIMIT] Setrlimit to %d failed: %v", rLim.Max, err)
+			return
+		}
+	}
+	log.Printf("[RLIMIT] NOFILE limit set to cur=%d max=%d", rLim.Cur, rLim.Max)
 }
 
 func main() {
